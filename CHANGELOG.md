@@ -2,6 +2,19 @@
 
 Segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR.CORREÇÃO). O número aparece no subtítulo do cabeçalho, no rodapé de créditos e no rodapé dos índices que o app gera; fica na constante `APP_VERSION` de `acervo.js` e no rodapé de `index.html`. Ao mudar a versão, altere os dois lugares e a data abaixo.
 
+## 1.5.0 · 26/11/2026 · Reordenar aulas
+
+**Acrescentado**
+- Botão **Reordenar aulas** no cartão de cada curso: arraste as aulas (ou use as setas ↑ ↓) e grave. A **página do curso** (`index.html`) passa a listar as aulas na nova ordem, renumeradas, em um único commit. O conteúdo das aulas não é tocado.
+- **Renumerar os arquivos de projeto** (marcado por padrão): os `projetos/AulaNN-…` ou `SemanaNN-…-ClassAtelier.json` ganham o número da nova posição. É deles que sai o «Semana N»/«Aula N» do cartão e é com eles que o ClassAtelier reabre a aula. Resolve números repetidos quando o curso junta conjuntos de aulas feitos separadamente (dois «Aula 1», dois «Aula 2»).
+- **Renomear também os arquivos das aulas** (desmarcado por padrão): os `aula-NN.html` passam a seguir a nova ordem, e o índice acompanha. Avisa que os links já colados no Moodle mudam de aula.
+- O `LEIA-ME.md` do curso, quando tem a lista «Links para o Moodle», é reordenado junto, com o título de cada aula tirado do índice.
+- Prévia antes de gravar: o número novo, o nome novo do arquivo e do projeto, e um resumo do que vai mudar.
+
+**Corrigido**
+- Curso organizado por aulas (projetos `AulaNN-…`) aparecia como «Semana N». Agora aparece «Aula N».
+- Dois projetos com títulos parecidos não são mais atribuídos à mesma aula.
+
 ## 1.4.22 · 12/11/2026 · Manual Class: pastas, GitHub e os três apps
 
 - O **Manual Class** ganhou o **Anexo B**: onde ficam os arquivos (pasta do projeto, GitHub e navegador), as subpastas do ClassAuthor e do ClassAtelier, a conversa entre os apps, o que o ClassAtelier publica, como o ClassAcervo lê o repositório, um exemplo de ponta a ponta e os cuidados. O ClassAcervo em si não mudou.

@@ -2,7 +2,7 @@
 // (os que o ClassAtelier envia em "Curso e GitHub…"). Página estática: fala direto com a API do
 // GitHub a partir do navegador; o token fica só na sessão (ou neste navegador, se você pedir).
 const APP_NAME = "ClassAcervo";
-const APP_VERSION = "1.4.22"; // Versionamento Semântico; igual ao número em index.html e CHANGELOG.md
+const APP_VERSION = "1.5.0"; // Versionamento Semântico; igual ao número em index.html e CHANGELOG.md
 const API = "https://api.github.com";
 const MARKER = "gerado-pelo-classacervo";
 
@@ -126,12 +126,16 @@ async function detectCourses() {
       const pretty = basename(f).replace(/\.html?$/i, "").replace(/^(aula|semana)[-_ ]?0*\d+[-_ ]?/i, "").replace(/[-_]+/g, " ").trim();
       lessons.push({ file: f, title: pretty ? pretty.charAt(0).toUpperCase() + pretty.slice(1) : "", unlisted: true });
     }
+    const taken = new Set();
     lessons.forEach((l, k) => {
       l.n = k + 1;
       const fm = /semana[-_ ]?0*(\d+)/i.exec(basename(l.file));
       const sl = slugify(l.title);
-      const w = sl && weeks.find((x) => x.slug && (sl.startsWith(x.slug) || x.slug.startsWith(sl)));
+      const w = sl && weeks.find((x) => x.slug && !taken.has(x.path) && (sl.startsWith(x.slug) || x.slug.startsWith(sl)));
+      if (w) taken.add(w.path);
+      l.project = w || null; // arquivo de projeto desta aula (projetos/AulaNN-… ou SemanaNN-…)
       l.week = fm ? Number(fm[1]) : (w ? w.week : 0);
+      l.weekKind = fm ? "Semana" : (w ? w.kind : "Semana");
     });
     c.lessons = lessons;
   }));
@@ -143,8 +147,8 @@ function weeksFromProjects(dir) {
   const out = [];
   for (const p of S.files.keys()) {
     if (dirname(p) !== dir + "/projetos") continue;
-    const m = /^(?:Semana|Aula)(\d+)-(.+)-ClassAtelier\.json$/i.exec(basename(p));
-    if (m) out.push({ week: Number(m[1]), slug: slugify(m[2]) });
+    const m = /^(Semana|Aula)(\d+)-(.+)-ClassAtelier\.json$/i.exec(basename(p));
+    if (m) out.push({ week: Number(m[2]), slug: slugify(m[3]), kind: /^aula$/i.test(m[1]) ? "Aula" : "Semana", prefix: m[1], digits: m[2].length, rest: m[3], path: p });
   }
   return out;
 }
@@ -426,7 +430,7 @@ function courseCard(c) {
   const parent = dirname(c.path);
   const crumbs = (parent ? parent.split("/").map(esc).join(" / ") + " / " : "") + `<b>${esc(basename(c.path))}</b>`;
   const open = S.openLessons.has(c.path);
-  const lessons = open ? `<div class="lessons"><ol>${S.online.has(siteUrl(c.path, true)) ? `<li><span class="t"><span class="n">Curso</span>Página inicial ${statusChip(siteUrl(c.path, true))}</span></li>` : ""}${c.lessons.map((l) => `<li><span class="t"><span class="n">${l.week ? "Semana " + l.week : "Aula " + pad2(l.n)}</span>${esc(l.title || "(sem título)")} ${statusChip(siteUrl(l.file))}</span><button class="btn small" data-act="copy-link" data-path="${esc(l.file)}">Copiar link</button><a class="btn small ghost" href="${esc(siteUrl(l.file))}" target="_blank" rel="noopener" aria-label="Abrir ${esc(lessonLabel(l))}">↗</a></li>`).join("")}</ol>
+  const lessons = open ? `<div class="lessons"><ol>${S.online.has(siteUrl(c.path, true)) ? `<li><span class="t"><span class="n">Curso</span>Página inicial ${statusChip(siteUrl(c.path, true))}</span></li>` : ""}${c.lessons.map((l) => `<li><span class="t"><span class="n">${esc(lessonNum(l))}</span>${esc(l.title || "(sem título)")} ${statusChip(siteUrl(l.file))}</span><button class="btn small" data-act="copy-link" data-path="${esc(l.file)}">Copiar link</button><a class="btn small ghost" href="${esc(siteUrl(l.file))}" target="_blank" rel="noopener" aria-label="Abrir ${esc(lessonLabel(l))}">↗</a></li>`).join("")}</ol>
     <p style="margin:10px 0 0"><button class="btn small" data-act="copy-all-links" data-path="${esc(c.path)}">Copiar todos os links (lista para o Moodle)</button></p></div>` : "";
   const lc = S.lastChange.get(c.path);
   const changed = lc && !isNaN(lc.date) ? `<span class="chip" title="${esc(lc.message || "")}${lc.message ? " — " : ""}${esc(fmtDate(lc.date))}">Alterado ${esc(ago(lc.date))}</span>` : "";
@@ -439,6 +443,7 @@ function courseCard(c) {
       <button class="btn small" data-act="copy-link" data-path="${esc(c.path)}" data-dir="1">Copiar link</button>
       <button class="btn small" data-act="test-course" data-path="${esc(c.path)}" ${S.testing.has(c.path) ? "disabled" : ""} title="Abre cada endereço do curso e diz se está no ar">Testar links</button>
       <button class="btn small" data-act="toggle-lessons" data-path="${esc(c.path)}" aria-expanded="${open}">${open ? "Ocultar aulas" : "Links das aulas"}</button>
+      ${c.lessons.filter((l) => !l.unlisted).length >= 2 ? `<button class="btn small" data-act="reorder" data-path="${esc(c.path)}" title="Mudar a ordem das aulas na página do curso (e, se quiser, a numeração)">Reordenar aulas</button>` : ""}
       <button class="btn small" data-act="goto-files" data-path="${esc(c.path)}">Arquivos</button>
       <button class="btn small" data-act="move" data-path="${esc(c.path)}">Renomear/mover</button>
       <button class="btn small" data-act="duplicate" data-path="${esc(c.path)}">Duplicar</button>
@@ -677,10 +682,191 @@ async function actEnablePages() {
     render(); dlgDone("Pages ligado", `<p>O site fica em <a href="${esc(pagesBase())}" target="_blank" rel="noopener">${esc(pagesBase())}</a> em um ou dois minutos.</p>`);
   } catch (e) { dlgError(e); }
 }
-const lessonLabel = (l) => (l.week ? `Semana ${l.week}` : `Aula ${pad2(l.n)}`) + (l.title ? ` — ${l.title}` : "");
+const lessonNum = (l) => (l.week ? `${l.weekKind || "Semana"} ${l.week}` : `Aula ${pad2(l.n)}`);
+const lessonLabel = (l) => lessonNum(l) + (l.title ? ` — ${l.title}` : "");
 function allLinksText(coursePath) {
   const c = S.courses.find((x) => x.path === coursePath);
   return c.lessons.map((l) => `${lessonLabel(l)}: ${siteUrl(l.file)}`).join("\n");
+}
+
+/* ───────────── reordenar aulas ───────────── */
+// A ordem das aulas é a ordem dos <li> no index.html do curso: o ClassAtelier escreve um
+// <li><a href="aula-NN.html"><span>NN</span><strong>título</strong>…</a></li> por aula, um depois do outro.
+// Reordenar = trocar esses <li> de lugar (e renumerar o <span>), num único commit. Opcionalmente:
+// renumerar os arquivos de projetos/ (é deles que sai «Semana N»/«Aula N») e renomear os aula-NN.html.
+const normHref = (h) => { let x = String(h || "").trim().replace(/^\.\//, ""); try { x = decodeURIComponent(x); } catch (e) { /* mantém */ } return x; };
+const hrefFor = (name) => encodeURIComponent(name).replace(/%28/g, "(").replace(/%29/g, ")");
+function indexLessonItems(html, dir, isLesson) {
+  const re = /<li\b[^>]*>[\s\S]*?<\/li>/gi; const items = []; let m;
+  while ((m = re.exec(html))) {
+    const h = /<a\b[^>]*?\bhref\s*=\s*(["'])([^"'#?]+)\1/i.exec(m[0]);
+    if (!h) continue;
+    const href = normHref(h[2]);
+    if (!href || href.includes("/") || /^[a-z]+:/i.test(href) || href.toLowerCase() === "index.html") continue;
+    const file = (dir ? dir + "/" : "") + href;
+    if (!isLesson(file)) continue;
+    const num = /<span\b[^>]*>\s*(\d+)\s*<\/span>/i.exec(m[0]);
+    items.push({ start: m.index, end: m.index + m[0].length, text: m[0], href, quote: h[1], rawHref: h[2], file, num: num ? Number(num[1]) : null, label: htmlText(((/<strong[^>]*>([\s\S]*?)<\/strong>/i.exec(m[0]) || [])[1]) || "") });
+  }
+  if (items.length < 2) return { error: "Não encontrei no index.html do curso uma lista com duas ou mais aulas para reordenar." };
+  if (new Set(items.map((x) => x.file)).size !== items.length) return { error: "O index.html do curso cita a mesma aula mais de uma vez. Confira o índice antes de reordenar." };
+  for (let i = 1; i < items.length; i++) if (html.slice(items[i - 1].end, items[i].start).trim()) return { error: "As aulas não estão numa lista única no index.html do curso (há outro conteúdo entre elas), por isso não dá para reordenar automaticamente." };
+  return { items, seps: items.slice(1).map((it, i) => html.slice(items[i].end, it.start)) };
+}
+// Nomes dos arquivos das aulas, se todos seguem o mesmo molde (aula-01.html, aula-02.html…): a nova ordem herda esses nomes, do menor para o maior.
+function sequentialNames(files) {
+  const parts = files.map((f) => /^(.*?)(\d+)(\.html?)$/i.exec(basename(f)));
+  if (parts.some((p) => !p)) return null;
+  if (new Set(parts.map((p) => p[1].toLowerCase() + "|" + p[3].toLowerCase())).size !== 1) return null;
+  return files.map((f, i) => ({ f, n: Number(parts[i][2]) })).sort((a, b) => a.n - b.n).map((x) => basename(x.f));
+}
+// Calcula tudo o que muda para uma ordem (lista de itens) e as opções escolhidas. Não grava nada.
+function planReorder(ro, order, opts) {
+  const dir = ro.course.path;
+  const base = Math.min(...ro.parsed.items.map((x) => (x.num == null ? 1 : x.num)));
+  const newFile = new Map(); // arquivo atual -> nome novo (só com a opção de renomear)
+  if (opts.files && ro.fileNames) order.forEach((it, k) => { newFile.set(it.file, dir + "/" + ro.fileNames[k]); });
+  // 1) index.html: <li> na nova ordem, com o número e (se for o caso) o link novo
+  const lis = order.map((it, k) => {
+    let t = it.text.replace(/(<span\b[^>]*>\s*)(\d+)(\s*<\/span>)/i, (all, a, d, b) => a + String(base + k).padStart(d.length, "0") + b);
+    const nf = newFile.get(it.file);
+    if (nf && nf !== it.file) t = t.replace(`href=${it.quote}${it.rawHref}${it.quote}`, `href=${it.quote}${hrefFor(basename(nf))}${it.quote}`);
+    return t;
+  });
+  const items = ro.parsed.items;
+  const html = ro.html.slice(0, items[0].start) + lis.map((t, k) => t + (k < ro.parsed.seps.length ? ro.parsed.seps[k] : "")).join("") + ro.html.slice(items[items.length - 1].end);
+  // 2) arquivos de projeto: numeração na nova ordem
+  const projects = [];
+  if (opts.projects) {
+    const withP = order.map((it, k) => ({ it, k, p: it.lesson && it.lesson.project })).filter((x) => x.p);
+    const nums = withP.map((x) => x.p.week);
+    const distinct = new Set(nums).size === nums.length && withP.length === order.length;
+    const sorted = nums.slice().sort((a, b) => a - b);
+    const start = nums.length ? Math.min(...nums) : 1;
+    withP.forEach((x, j) => {
+      const n = distinct ? sorted[j] : start + x.k;
+      const name = `${x.p.prefix}${String(n).padStart(x.p.digits, "0")}-${x.p.rest}-ClassAtelier.json`;
+      const to = dirname(x.p.path) + "/" + name;
+      if (to !== x.p.path) projects.push({ from: x.p.path, to, n, kind: x.p.kind });
+    });
+    const moving = new Set(projects.map((x) => x.from));
+    const clash = projects.find((x) => S.files.has(x.to) && !moving.has(x.to));
+    if (clash) return { error: `Já existe «${basename(clash.to)}» em projetos/, que não é de nenhuma aula da lista. Renomeie ou apague esse arquivo antes.` };
+  }
+  // 3) LEIA-ME.md do curso (lista «Links para o Moodle»): mesma ordem, se as linhas estiverem juntas
+  let readme = null;
+  if (ro.readme != null) {
+    const lines = ro.readme.split("\n");
+    const at = items.map((it) => lines.findIndex((l) => /^\s*[-*]\s/.test(l) && (l.includes("/" + it.href + "`") || l.includes("/" + encodeURIComponent(it.href) + "`"))));
+    const sortedAt = at.slice().sort((a, b) => a - b);
+    if (at.every((i) => i >= 0) && new Set(at).size === at.length && sortedAt.every((i, k) => i === sortedAt[0] + k)) {
+      const byFile = new Map(items.map((it, k) => [it.file, lines[at[k]]]));
+      const block = order.map((it) => {
+        let l = byFile.get(it.file); const nf = newFile.get(it.file);
+        if (nf && nf !== it.file) l = l.split("/" + it.href + "`").join("/" + basename(nf) + "`");
+        const title = (it.lesson && it.lesson.title) || it.label; // o título vem do índice: a linha não fica com o nome de outra aula
+        const lm = /^(\s*[-*]\s+)(.*?)(:\s*`[^`]*`.*)$/.exec(l);
+        return lm && title ? lm[1] + title + lm[3] : l;
+      });
+      lines.splice(sortedAt[0], block.length, ...block);
+      const out = lines.join("\n");
+      if (out !== ro.readme) readme = out;
+    }
+  }
+  // 4) entradas do commit: primeiro o que sai, depois o que entra (assim dá para trocar nomes entre si)
+  const out = new Map();
+  const del = (p) => out.set(p, { path: p, mode: S.files.get(p).mode, type: "blob", sha: null });
+  const put = (to, from) => out.set(to, { path: to, mode: S.files.get(from).mode, type: "blob", sha: S.files.get(from).sha });
+  const renames = [...[...newFile].filter(([a, b]) => a !== b).map(([from, to]) => ({ from, to })), ...projects];
+  renames.forEach((r) => del(r.from));
+  renames.forEach((r) => put(r.to, r.from));
+  if (html !== ro.html) out.set(ro.indexPath, { path: ro.indexPath, mode: S.files.get(ro.indexPath).mode, type: "blob", content: html });
+  if (readme != null) out.set(ro.readmePath, { path: ro.readmePath, mode: S.files.get(ro.readmePath).mode, type: "blob", content: readme });
+  return { entries: [...out.values()], html, newFile, projects, readmeChanged: readme != null, indexChanged: html !== ro.html, base };
+}
+
+let RO = null; // estado do diálogo de reordenação
+async function actReorder(coursePath) {
+  const c = S.courses.find((x) => x.path === coursePath); if (!c || !canWrite()) return;
+  if (c.broken.length) { dlgError(new Error("O índice deste curso tem links quebrados. Use primeiro «Consertar links do índice» no cartão do curso e depois reordene.")); return; }
+  dlgBusy("Lendo o índice do curso…");
+  try {
+    const indexPath = c.path + "/index.html";
+    const html = await indexHtmlOf(indexPath);
+    const lessonFiles = new Set(c.htmls);
+    const parsed = indexLessonItems(html, c.path, (f) => lessonFiles.has(f));
+    if (parsed.error) throw new Error(parsed.error);
+    const readmePath = c.path + "/LEIA-ME.md";
+    let readme = null;
+    if (S.files.has(readmePath)) { try { readme = await indexHtmlOf(readmePath); } catch (e) { readme = null; } }
+    parsed.items.forEach((it) => { it.lesson = c.lessons.find((l) => l.file === it.file) || null; });
+    RO = { course: c, indexPath, html, parsed, readme, readmePath, order: parsed.items.slice(), fileNames: sequentialNames(parsed.items.map((x) => x.file)), drag: -1 };
+    const hasProjects = parsed.items.some((it) => it.lesson && it.lesson.project);
+    const unlisted = c.lessons.filter((l) => l.unlisted);
+    dialog({
+      title: `Reordenar aulas · ${c.title}`, wide: true,
+      body: `<p>Arraste as aulas ou use as setas. Ao gravar, a <b>página do curso</b> passa a mostrar as aulas nesta ordem, numeradas de novo. Tudo vai em um único commit.</p>
+        <ol class="ro-list" id="ro-list" aria-label="Ordem das aulas"></ol>
+        ${unlisted.length ? `<p class="note">${unlisted.length === 1 ? "Uma página não está" : unlisted.length + " páginas não estão"} no índice do curso (${unlisted.map((l) => "<code>" + esc(basename(l.file)) + "</code>").join(", ")}) e não ${unlisted.length === 1 ? "entra" : "entram"} na reordenação.</p>` : ""}
+        <div class="ro-opts">
+          ${hasProjects ? `<label class="check"><input type="checkbox" id="ro-proj" data-act="ro-opt" checked><span><b>Renumerar os arquivos de projeto</b> (<code>projetos/AulaNN-…</code> ou <code>SemanaNN-…</code>) na nova ordem. É deles que sai o «Semana N»/«Aula N» que o ClassAcervo mostra, e é com eles que o ClassAtelier reabre cada aula. (Recomendado.)</span></label>` : ""}
+          ${RO.fileNames ? `<label class="check"><input type="checkbox" id="ro-files" data-act="ro-opt"><span><b>Renomear também os arquivos das aulas</b> (${esc(RO.fileNames[0])}, ${esc(RO.fileNames[1])}…) para seguirem a nova ordem. <span class="ro-warn">Muda os endereços: links já colados no Moodle passam a abrir outra aula.</span> Deixe desmarcado se o Moodle já aponta para eles.</span></label>` : ""}
+        </div>
+        <div id="ro-sum"></div>`,
+      actions: [{ label: "Cancelar", onClick: () => { RO = null; closeDialog(); } }, { label: "Gravar nova ordem", kind: "primary", onClick: roApply }]
+    });
+    roRender();
+  } catch (e) { RO = null; dlgError(e); }
+}
+const roOpts = () => ({ projects: !!($("#ro-proj") && $("#ro-proj").checked), files: !!($("#ro-files") && $("#ro-files").checked) });
+function roRender(focus) {
+  if (!RO || !$("#ro-list")) return;
+  const plan = planReorder(RO, RO.order, roOpts());
+  const pmap = new Map((plan.projects || []).map((p) => [p.from, p]));
+  const n = RO.order.length;
+  $("#ro-list").innerHTML = RO.order.map((it, k) => {
+    const l = it.lesson; const title = (l && l.title) || it.label || basename(it.file);
+    const nf = plan.newFile && plan.newFile.get(it.file);
+    const p = l && l.project; const pc = p && pmap.get(p.path);
+    const moved = RO.parsed.items[k] !== it;
+    const fileInfo = nf && nf !== it.file ? `<code>${esc(basename(it.file))}</code> → <code>${esc(basename(nf))}</code>` : `<code>${esc(basename(it.file))}</code>`;
+    const projInfo = p ? (pc ? ` · projeto: ${esc(p.kind)} ${p.week} → <b>${esc(p.kind)} ${pc.n}</b>` : ` · ${esc(p.kind)} ${p.week}`) : "";
+    return `<li class="ro-row${moved ? " moved" : ""}" draggable="true" data-i="${k}"><span class="ro-grip" aria-hidden="true">⠿</span><span class="ro-n">${pad2((plan.base || 1) + k)}</span><span class="ro-t"><b>${esc(title)}</b><small>${fileInfo}${projInfo}</small></span><button class="btn small ghost" data-act="ro-up" data-i="${k}" ${k === 0 ? "disabled" : ""} aria-label="Subir ${esc(title)}" title="Subir">↑</button><button class="btn small ghost" data-act="ro-down" data-i="${k}" ${k === n - 1 ? "disabled" : ""} aria-label="Descer ${esc(title)}" title="Descer">↓</button></li>`;
+  }).join("");
+  let sum;
+  if (plan.error) sum = `<p class="err">${esc(plan.error)}</p>`;
+  else if (!plan.entries.length) sum = `<p class="hint">Nada muda ainda: a ordem e a numeração já são estas.</p>`;
+  else {
+    const renamed = [...plan.newFile].filter(([a, b]) => a !== b).length;
+    const what = [plan.indexChanged && "a página do curso (<code>index.html</code>)", plan.projects.length && `${plan.projects.length} arquivo${plan.projects.length === 1 ? "" : "s"} de projeto`, renamed && `${renamed} arquivo${renamed === 1 ? "" : "s"} de aula`, plan.readmeChanged && "o <code>LEIA-ME.md</code>"].filter(Boolean);
+    sum = `<p class="hint">Ao gravar, muda${what.length > 1 ? "m" : ""}: ${what.join(", ")}. O conteúdo das aulas não é tocado.</p>`;
+  }
+  $("#ro-sum").innerHTML = sum;
+  const save = [...document.querySelectorAll("#dialog-root [data-dlg]")].pop(); if (save) save.disabled = !!plan.error || !plan.entries.length;
+  const list = $("#ro-list");
+  list.ondragstart = (ev) => { const r = ev.target.closest(".ro-row"); if (!r) return; RO.drag = Number(r.dataset.i); r.classList.add("dragging"); try { ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", r.dataset.i); } catch (e) { /* ok */ } };
+  list.ondragover = (ev) => { if (RO.drag < 0) return; ev.preventDefault(); const r = ev.target.closest(".ro-row"); list.querySelectorAll(".over").forEach((x) => x.classList.remove("over")); if (r) r.classList.add("over"); };
+  list.ondragend = () => { RO.drag = -1; list.querySelectorAll(".dragging,.over").forEach((x) => x.classList.remove("dragging", "over")); };
+  list.ondrop = (ev) => { ev.preventDefault(); const r = ev.target.closest(".ro-row"); const from = RO.drag; RO.drag = -1; if (!r || from < 0) { roRender(); return; } const to = Number(r.dataset.i); if (to !== from) { const [it] = RO.order.splice(from, 1); RO.order.splice(to, 0, it); } roRender(); };
+  if (focus) { const b = $(focus); if (b && !b.disabled) b.focus(); else { const r = $(`#ro-list .ro-row[data-i="${focus.match(/\d+/)[0]}"] button:not([disabled])`); if (r) r.focus(); } }
+}
+function roMove(i, d) {
+  if (!RO) return; const j = i + d; if (j < 0 || j >= RO.order.length) return;
+  [RO.order[i], RO.order[j]] = [RO.order[j], RO.order[i]];
+  roRender(`#ro-list [data-act="${d < 0 ? "ro-up" : "ro-down"}"][data-i="${j}"]`);
+}
+async function roApply() {
+  if (!RO || !canWrite()) return;
+  const plan = planReorder(RO, RO.order, roOpts());
+  if (plan.error) { $("#ro-sum").innerHTML = `<p class="err">${esc(plan.error)}</p>`; return; }
+  if (!plan.entries.length) { RO = null; closeDialog(); return; }
+  const c = RO.course; RO = null;
+  dlgBusy("Gravando a nova ordem…");
+  try {
+    const commit = await commitChanges(plan.entries, `Reordena as aulas de ${c.path} (${APP_NAME})`);
+    S.openLessons.add(c.path);
+    await afterChange("Nova ordem gravada", commit);
+  } catch (e) { dlgError(e); }
 }
 
 /* ───────────── relatório para o Moodle ───────────── */
@@ -869,6 +1055,9 @@ document.addEventListener("click", async (ev) => {
   if (act === "duplicate") { actMove(path, true); return; }
   if (act === "delete") { actDelete(path); return; }
   if (act === "index") { actIndex(path); return; }
+  if (act === "reorder") { actReorder(path); return; }
+  if (act === "ro-up" || act === "ro-down") { roMove(Number(el.dataset.i), act === "ro-up" ? -1 : 1); return; }
+  if (act === "ro-opt") { roRender(); return; }
 });
 
 /* ───────────── início ───────────── */
