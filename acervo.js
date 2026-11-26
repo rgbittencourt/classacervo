@@ -2,7 +2,7 @@
 // (os que o ClassAtelier envia em "Curso e GitHub…"). Página estática: fala direto com a API do
 // GitHub a partir do navegador; o token fica só na sessão (ou neste navegador, se você pedir).
 const APP_NAME = "ClassAcervo";
-const APP_VERSION = "1.5.0"; // Versionamento Semântico; igual ao número em index.html e CHANGELOG.md
+const APP_VERSION = "1.5.1"; // Versionamento Semântico; igual ao número em index.html e CHANGELOG.md
 const API = "https://api.github.com";
 const MARKER = "gerado-pelo-classacervo";
 
@@ -785,6 +785,23 @@ function planReorder(ro, order, opts) {
   return { entries: [...out.values()], html, newFile, projects, readmeChanged: readme != null, indexChanged: html !== ro.html, base };
 }
 
+// Reescreve meta.weekNumber/weekLabel de um projeto …-ClassAtelier.json e envia como blob novo. Devolve o sha (ou null se não deu para ler).
+async function renumberProjectBlob(path, n) {
+  const f = S.files.get(path); if (!f) return null;
+  let data;
+  try { data = JSON.parse(b64text((await api(`${repoPath()}/git/blobs/${f.sha}`)).content)); } catch (e) { return null; }
+  if (!data || typeof data !== "object") return null;
+  data.meta = data.meta || {};
+  const label = String(data.meta.weekLabel || "");
+  const unit = data.meta.unit === "aula" || /^aula\b/i.test(label) || /^aula/i.test(basename(path)) ? "Aula" : "Semana";
+  data.meta.weekNumber = n;
+  data.meta.weekLabel = /^(semana|aula)\s*\d+/i.test(label) ? label.replace(/^(semana|aula)\s*\d+/i, (all, w) => w + " " + n) : unit + " " + n;
+  const bytes = new TextEncoder().encode(JSON.stringify(data, null, 2));
+  let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  const blob = await api(`${repoPath()}/git/blobs`, { method: "POST", body: { content: btoa(bin), encoding: "base64" } });
+  return blob.sha;
+}
+
 let RO = null; // estado do diálogo de reordenação
 async function actReorder(coursePath) {
   const c = S.courses.find((x) => x.path === coursePath); if (!c || !canWrite()) return;
@@ -809,7 +826,7 @@ async function actReorder(coursePath) {
         <ol class="ro-list" id="ro-list" aria-label="Ordem das aulas"></ol>
         ${unlisted.length ? `<p class="note">${unlisted.length === 1 ? "Uma página não está" : unlisted.length + " páginas não estão"} no índice do curso (${unlisted.map((l) => "<code>" + esc(basename(l.file)) + "</code>").join(", ")}) e não ${unlisted.length === 1 ? "entra" : "entram"} na reordenação.</p>` : ""}
         <div class="ro-opts">
-          ${hasProjects ? `<label class="check"><input type="checkbox" id="ro-proj" data-act="ro-opt" checked><span><b>Renumerar os arquivos de projeto</b> (<code>projetos/AulaNN-…</code> ou <code>SemanaNN-…</code>) na nova ordem. É deles que sai o «Semana N»/«Aula N» que o ClassAcervo mostra, e é com eles que o ClassAtelier reabre cada aula. (Recomendado.)</span></label>` : ""}
+          ${hasProjects ? `<label class="check"><input type="checkbox" id="ro-proj" data-act="ro-opt" checked><span><b>Renumerar os arquivos de projeto</b> (<code>projetos/AulaNN-…</code> ou <code>SemanaNN-…</code>) na nova ordem: muda o nome do arquivo e o número salvo dentro dele. É deles que sai o «Semana N»/«Aula N» que o ClassAcervo mostra, e é com eles que o ClassAtelier reabre cada aula. (Recomendado.)</span></label>` : ""}
           ${RO.fileNames ? `<label class="check"><input type="checkbox" id="ro-files" data-act="ro-opt"><span><b>Renomear também os arquivos das aulas</b> (${esc(RO.fileNames[0])}, ${esc(RO.fileNames[1])}…) para seguirem a nova ordem. <span class="ro-warn">Muda os endereços: links já colados no Moodle passam a abrir outra aula.</span> Deixe desmarcado se o Moodle já aponta para eles.</span></label>` : ""}
         </div>
         <div id="ro-sum"></div>`,
@@ -838,7 +855,7 @@ function roRender(focus) {
   else if (!plan.entries.length) sum = `<p class="hint">Nada muda ainda: a ordem e a numeração já são estas.</p>`;
   else {
     const renamed = [...plan.newFile].filter(([a, b]) => a !== b).length;
-    const what = [plan.indexChanged && "a página do curso (<code>index.html</code>)", plan.projects.length && `${plan.projects.length} arquivo${plan.projects.length === 1 ? "" : "s"} de projeto`, renamed && `${renamed} arquivo${renamed === 1 ? "" : "s"} de aula`, plan.readmeChanged && "o <code>LEIA-ME.md</code>"].filter(Boolean);
+    const what = [plan.indexChanged && "a página do curso (<code>index.html</code>)", plan.projects.length && `${plan.projects.length} arquivo${plan.projects.length === 1 ? "" : "s"} de projeto (nome e número dentro dele)`, renamed && `${renamed} arquivo${renamed === 1 ? "" : "s"} de aula`, plan.readmeChanged && "o <code>LEIA-ME.md</code>"].filter(Boolean);
     sum = `<p class="hint">Ao gravar, muda${what.length > 1 ? "m" : ""}: ${what.join(", ")}. O conteúdo das aulas não é tocado.</p>`;
   }
   $("#ro-sum").innerHTML = sum;
@@ -863,7 +880,16 @@ async function roApply() {
   const c = RO.course; RO = null;
   dlgBusy("Gravando a nova ordem…");
   try {
-    const commit = await commitChanges(plan.entries, `Reordena as aulas de ${c.path} (${APP_NAME})`);
+    // O número também mora dentro do projeto (meta.weekNumber/weekLabel): é dele que o ClassAtelier tira o nome do
+    // arquivo ao publicar de novo. Sem isso, a próxima publicação voltaria «Aula01-…» ao lado do «Aula03-…».
+    const byPath = new Map(plan.entries.map((e) => [e.path, e]));
+    let k = 0;
+    for (const p of plan.projects) {
+      k++; const el = $("#dialog-root .body p"); if (el) el.innerHTML = `<span class="spinner"></span>Corrigindo o número dentro dos projetos… ${k} de ${plan.projects.length}`;
+      const sha = await renumberProjectBlob(p.from, p.n);
+      if (sha) byPath.set(p.to, { ...byPath.get(p.to), sha });
+    }
+    const commit = await commitChanges([...byPath.values()], `Reordena as aulas de ${c.path} (${APP_NAME})`);
     S.openLessons.add(c.path);
     await afterChange("Nova ordem gravada", commit);
   } catch (e) { dlgError(e); }
