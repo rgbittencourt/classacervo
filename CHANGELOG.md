@@ -10,6 +10,7 @@ Segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR.
 - **Renomear também os arquivos das aulas** (desmarcado por padrão): os `aula-NN.html` passam a seguir a nova ordem, e o índice acompanha. Avisa que os links já colados no Moodle mudam de aula.
 - O `LEIA-ME.md` do curso, quando tem a lista «Links para o Moodle», é reordenado junto, com o título de cada aula tirado do índice.
 - Prévia antes de gravar: o número novo, o nome novo do arquivo e do projeto, e um resumo do que vai mudar.
+- O **Manual Class** ganhou a seção «Reordenar aulas» (Janelas, Figura 118a) e o item no cartão do curso.
 
 **Corrigido**
 - Curso organizado por aulas (projetos `AulaNN-…`) aparecia como «Semana N». Agora aparece «Aula N».
