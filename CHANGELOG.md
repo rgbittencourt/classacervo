@@ -2,6 +2,11 @@
 
 Segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR.CORREÇÃO). O número aparece no subtítulo do cabeçalho, no rodapé de créditos e no rodapé dos índices que o app gera; fica na constante `APP_VERSION` de `acervo.js` e no rodapé de `index.html`. Ao mudar a versão, altere os dois lugares e a data abaixo.
 
+## 1.5.1 · 26/11/2026 · Reordenar corrige o número dentro do projeto
+
+**Corrigido**
+- **Reordenar aulas** com «Renumerar os arquivos de projeto» agora corrige também o número salvo **dentro** de cada `…-ClassAtelier.json` (`meta.weekNumber` e o rótulo «Aula N»/«Semana N»), além do nome do arquivo. Antes, o ClassAtelier, ao publicar de novo, usava o número antigo e recriava o `Aula01-…` ao lado do `Aula03-…`. Como o arquivo de projeto é reenviado, gravar pode levar alguns segundos a mais em projetos grandes.
+
 ## 1.5.0 · 26/11/2026 · Reordenar aulas
 
 **Acrescentado**
