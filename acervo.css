@@ -86,6 +86,7 @@ main{max-width:1180px;margin:0 auto;padding:14px 24px 14px}
 .lessons li{display:flex;align-items:flex-start;gap:8px;font-size:13.5px}
 .lessons li .n{display:block;font:600 11.5px var(--mono);color:var(--coral-deep);letter-spacing:.02em;margin-bottom:1px}
 .lessons li .t{flex:1;min-width:0;line-height:1.35}
+.lessons .caderno-on{margin:4px 0 0 6px;background:#e6f4ec;color:#17684d;border-color:#b9d9c7;vertical-align:middle}
 .lessons ol{gap:10px}
 .lessons li .btn{flex:none}
 .empty{text-align:center;padding:54px 20px;color:var(--ink-3)}

@@ -2,6 +2,12 @@
 
 Segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR.CORREÇÃO). O número aparece no subtítulo do cabeçalho, no rodapé de créditos e no rodapé dos índices que o app gera; fica na constante `APP_VERSION` de `acervo.js` e no rodapé de `index.html`. Ao mudar a versão, altere os dois lugares e a data abaixo.
 
+## 1.6.0 · 30/11/2026 · Entrega direta ao ClassPuente
+
+- Cada curso publicado ganhou o botão **Configurar no Moodle**, que abre o ClassPuente com o `classpuente.json` já selecionado.
+- Cada aula ganhou o mesmo atalho individual, sem o professor precisar copiar endereços.
+- O vínculo usa somente endereços públicos da publicação; não envia token do GitHub, senha do Moodle ou dados de estudantes.
+
 ## 1.5.1 · 26/11/2026 · Reordenar corrige o número dentro do projeto
 
 **Corrigido**

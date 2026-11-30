@@ -2,9 +2,11 @@
 // (os que o ClassAtelier envia em "Curso e GitHub…"). Página estática: fala direto com a API do
 // GitHub a partir do navegador; o token fica só na sessão (ou neste navegador, se você pedir).
 const APP_NAME = "ClassAcervo";
-const APP_VERSION = "1.5.1"; // Versionamento Semântico; igual ao número em index.html e CHANGELOG.md
+const APP_VERSION = "1.6.0"; // Versionamento Semântico; igual ao número em index.html e CHANGELOG.md
+const CLASSPUENTE_URL = "https://rgbittencourt.github.io/classpuente/";
 const API = "https://api.github.com";
 const MARKER = "gerado-pelo-classacervo";
+const CADERNO_CONFIG = "caderno.classacervo.json";
 
 const S = {
   token: "", owner: "", repo: "", branch: "",
@@ -138,7 +140,24 @@ async function detectCourses() {
       l.weekKind = fm ? "Semana" : (w ? w.kind : "Semana");
     });
     c.lessons = lessons;
+    c.caderno = await readCadernoConfig(c);
   }));
+}
+
+async function readCadernoConfig(course) {
+  const path = `${course.path}/${CADERNO_CONFIG}`;
+  const meta = S.files.get(path);
+  const empty = { version: 1, lessons: {} };
+  if (!meta) return empty;
+  try {
+    const blob = await api(`${repoPath()}/git/blobs/${meta.sha}`);
+    const parsed = JSON.parse(b64text(blob.content));
+    return { version: 1, lessons: parsed && typeof parsed.lessons === "object" ? parsed.lessons : {} };
+  } catch (e) { return empty; }
+}
+
+function cadernoEntry(course, lesson) {
+  return course.caderno?.lessons?.[basename(lesson.file)] || {};
 }
 const slugify = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 // Os arquivos em projetos/ se chamam SemanaNN-título-ClassAtelier.json (ou AulaNN-…, em curso organizado por aulas): dali sai o número de cada aula.
@@ -430,16 +449,20 @@ function courseCard(c) {
   const parent = dirname(c.path);
   const crumbs = (parent ? parent.split("/").map(esc).join(" / ") + " / " : "") + `<b>${esc(basename(c.path))}</b>`;
   const open = S.openLessons.has(c.path);
-  const lessons = open ? `<div class="lessons"><ol>${S.online.has(siteUrl(c.path, true)) ? `<li><span class="t"><span class="n">Curso</span>Página inicial ${statusChip(siteUrl(c.path, true))}</span></li>` : ""}${c.lessons.map((l) => `<li><span class="t"><span class="n">${esc(lessonNum(l))}</span>${esc(l.title || "(sem título)")} ${statusChip(siteUrl(l.file))}</span><button class="btn small" data-act="copy-link" data-path="${esc(l.file)}">Copiar link</button><a class="btn small ghost" href="${esc(siteUrl(l.file))}" target="_blank" rel="noopener" aria-label="Abrir ${esc(lessonLabel(l))}">↗</a></li>`).join("")}</ol>
+  const lessons = open ? `<div class="lessons"><ol>${S.online.has(siteUrl(c.path, true)) ? `<li><span class="t"><span class="n">Curso</span>Página inicial ${statusChip(siteUrl(c.path, true))}</span></li>` : ""}${c.lessons.map((l) => { const cfg=cadernoEntry(c,l); const puente = CLASSPUENTE_URL + "?source=" + encodeURIComponent(siteUrl(l.file)); return `<li><span class="t"><span class="n">${esc(lessonNum(l))}</span>${esc(l.title || "(sem título)")} ${statusChip(siteUrl(l.file))}${cfg.enabled?'<span class="chip caderno-on">ClassNotlibro ativo</span>':''}</span><a class="btn small primary" href="${esc(puente)}" target="_blank" rel="noopener" title="Abrir esta aula no ClassPuente e preparar sua atividade no Moodle">Configurar no Moodle ↗</a>${cfg.enabled&&cfg.reportUrl?`<a class="btn small" href="${esc(cfg.reportUrl)}" target="_blank" rel="noopener" title="Abrir o relatório desta aula">Relatório ↗</a>`:''}<button class="btn small" data-act="copy-link" data-path="${esc(l.file)}">Copiar link</button><a class="btn small ghost" href="${esc(siteUrl(l.file))}" target="_blank" rel="noopener" aria-label="Abrir ${esc(lessonLabel(l))}">↗</a></li>`; }).join("")}</ol>
     <p style="margin:10px 0 0"><button class="btn small" data-act="copy-all-links" data-path="${esc(c.path)}">Copiar todos os links (lista para o Moodle)</button></p></div>` : "";
   const lc = S.lastChange.get(c.path);
   const changed = lc && !isNaN(lc.date) ? `<span class="chip" title="${esc(lc.message || "")}${lc.message ? " — " : ""}${esc(fmtDate(lc.date))}">Alterado ${esc(ago(lc.date))}</span>` : "";
   const thumb = S.thumbs && S.pages ? `<a class="thumb" href="${esc(siteUrl(c.path, true))}" target="_blank" rel="noopener" aria-label="Abrir o site de ${esc(c.title)}"><iframe src="${esc(siteUrl(c.path, true))}" title="Miniatura de ${esc(c.title)}" sandbox="allow-scripts" loading="lazy" referrerpolicy="no-referrer" tabindex="-1" aria-hidden="true"></iframe></a>` : "";
+  const manifestPath = `${c.path}/classpuente.json`;
+  const puenteSource = S.files.has(manifestPath) ? siteUrl(manifestPath) : siteUrl(c.path, true);
+  const puenteUrl = CLASSPUENTE_URL + "?source=" + encodeURIComponent(puenteSource);
   return `<article class="course">${thumb}<div class="crumbs">${crumbs}</div><h3>${esc(c.title)}</h3>
     <div class="meta">${changed}${courseOnline(c)}<span class="chip">${c.lessons.length} aula${c.lessons.length === 1 ? "" : "s"}</span><span class="chip">${sizeOf(c.size)}</span><span class="chip">${c.files} arquivos</span>${c.broken.length ? `<span class="chip bad" title="O índice do curso aponta para arquivos que não existem mais">${c.broken.length} link${c.broken.length === 1 ? "" : "s"} quebrado${c.broken.length === 1 ? "" : "s"} no índice</span>` : ""}</div>
     ${c.broken.length ? `<p class="note">O <code>index.html</code> do curso ainda aponta para nomes antigos de aula.${c.broken.some((b) => b.target) ? ` <button class="btn small" data-act="fix-index" data-path="${esc(c.path)}">Consertar links do índice</button>` : " Não achei os arquivos novos correspondentes; confira em «Arquivos»."}</p>` : ""}
     <div class="course-actions">
       <a class="btn small primary" href="${esc(siteUrl(c.path, true))}" target="_blank" rel="noopener">Abrir site ↗</a>
+      <a class="btn small primary" href="${esc(puenteUrl)}" target="_blank" rel="noopener" title="Levar as aulas habilitadas ao Moodle pelo ClassPuente">Configurar no Moodle ↗</a>
       <button class="btn small" data-act="copy-link" data-path="${esc(c.path)}" data-dir="1">Copiar link</button>
       <button class="btn small" data-act="test-course" data-path="${esc(c.path)}" ${S.testing.has(c.path) ? "disabled" : ""} title="Abre cada endereço do curso e diz se está no ar">Testar links</button>
       <button class="btn small" data-act="toggle-lessons" data-path="${esc(c.path)}" aria-expanded="${open}">${open ? "Ocultar aulas" : "Links das aulas"}</button>
@@ -547,6 +570,48 @@ const dlgBusy = (msg) => dialog({ title: "Trabalhando…", body: `<p><span class
 function dlgDone(title, html) { dialog({ title, body: `<div class="result">${html}</div>`, actions: [{ label: "Fechar", kind: "primary", onClick: closeDialog }] }); }
 function dlgError(e) { dialog({ title: "Não deu certo", body: `<p class="err">${esc(e.message || String(e))}</p>`, actions: [{ label: "Fechar", onClick: closeDialog }] }); }
 const canWrite = () => { if (S.conn.canPush) return true; dlgError(new Error("Sua conta não tem permissão de escrita neste repositório.")); return false; };
+
+function validHttpsUrl(value, host) {
+  if (!value) return "";
+  try { const url=new URL(value); return url.protocol==="https:"&&(!host||url.hostname===host)?url.href:""; }
+  catch (e) { return ""; }
+}
+
+function actCaderno(path) {
+  const course=S.courses.find(item=>item.lessons.some(lesson=>lesson.file===path));
+  const lesson=course?.lessons.find(item=>item.file===path);
+  if(!course||!lesson){dlgError(new Error("Não encontrei esta aula no curso."));return;}
+  const cfg=cadernoEntry(course,lesson);
+  dialog({
+    title:`Caderno de Anotações · ${lessonLabel(lesson)}`,
+    body:`<p>Este vínculo não altera o HTML da aula. O ClassAcervo guarda somente a configuração necessária para localizar a atividade do Moodle e seu relatório.</p>
+      <label class="check"><input type="checkbox" id="cad-enabled" ${cfg.enabled?'checked':''}><span><b>Habilitar o Caderno nesta aula</b><br><small>A aula continua publicada normalmente; o Caderno será acessado pela atividade LTI correspondente no Moodle.</small></span></label>
+      <label class="field"><span>Endereço da atividade no Moodle</span><input type="url" id="cad-moodle" value="${esc(cfg.moodleActivityUrl||'')}" placeholder="https://moodle.ifsc.edu.br/mod/lti/view.php?id=…"><small>É o link da versão “c/ Caderno de Anotações”.</small></label>
+      <label class="field"><span>Endereço do relatório desta aula</span><input type="url" id="cad-report" value="${esc(cfg.reportUrl||'')}" placeholder="https://caderno-aula-lti-homologacao.vercel.app/reports?…"><small>Somente professores autenticados pelo Moodle conseguem abrir o relatório. O conteúdo das anotações permanece privado.</small></label>
+      <p class="hint">Configuração salva em <code>${esc(course.path+'/'+CADERNO_CONFIG)}</code>. Não contém token, nome de aluno nem anotações.</p>`,
+    actions:[
+      {label:'Cancelar',onClick:closeDialog},
+      {label:'Salvar configuração',kind:'primary',onClick:async()=>{
+        if(!canWrite())return;
+        const enabled=$('#cad-enabled').checked;
+        const moodleRaw=$('#cad-moodle').value.trim(), reportRaw=$('#cad-report').value.trim();
+        const moodleActivityUrl=validHttpsUrl(moodleRaw,'moodle.ifsc.edu.br');
+        const reportUrl=validHttpsUrl(reportRaw,'caderno-aula-lti-homologacao.vercel.app');
+        if(enabled&&!moodleActivityUrl){toast('Informe o endereço da atividade LTI no Moodle.');$('#cad-moodle').focus();return;}
+        if(moodleRaw&&!moodleActivityUrl){toast('O endereço precisa ser uma atividade do Moodle IFSC.');$('#cad-moodle').focus();return;}
+        if(reportRaw&&!reportUrl){toast('O endereço do relatório não é válido.');$('#cad-report').focus();return;}
+        const next=JSON.parse(JSON.stringify(course.caderno||{version:1,lessons:{}})); next.version=1; next.lessons=next.lessons||{};
+        next.lessons[basename(lesson.file)]={enabled,moodleActivityUrl,reportUrl,lessonUrl:siteUrl(lesson.file),updatedAt:new Date().toISOString()};
+        const configPath=`${course.path}/${CADERNO_CONFIG}`;
+        dlgBusy('Salvando o vínculo do Caderno…');
+        try{
+          const commit=await commitChanges([{path:configPath,mode:'100644',type:'blob',content:JSON.stringify(next,null,2)+'\n'}],`Configura Caderno de Anotações em ${lessonLabel(lesson)} (${APP_NAME})`);
+          await afterChange('Caderno configurado',commit);
+        }catch(e){dlgError(e);}
+      }}
+    ]
+  });
+}
 
 async function afterChange(message, commit) {
   await loadRepo();
@@ -1073,6 +1138,7 @@ document.addEventListener("click", async (ev) => {
   if (act === "test-course") { testCourse(path); return; }
   if (act === "test-all") { testAll(); return; }
   if (act === "report") { actReport(); return; }
+  if (act === "caderno") { actCaderno(path); return; }
   if (act === "thumbs") { S.thumbs = !S.thumbs; try { localStorage.setItem("acervo.thumbs", S.thumbs ? "1" : "0"); } catch (e) {} renderMain(); return; }
   if (act === "toggle-lessons") { if (S.openLessons.has(path)) S.openLessons.delete(path); else S.openLessons.add(path); renderMain(); return; }
   if (act === "copy-link") { copy(siteUrl(path, el.dataset.dir === "1" || isDirPath(path)), "Link copiado."); return; }

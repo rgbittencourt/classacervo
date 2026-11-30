@@ -11,6 +11,8 @@ Ferramenta gráfica para cuidar dos **cursos publicados no GitHub Pages**: ver, 
 Abra o endereço acima, informe **conta, repositório, branch e token** do GitHub e use:
 
 - **Cursos**: cartões com os cursos encontrados (pasta com `index.html` e `aula-NN.html`), link do site, link de cada aula e botão para copiar todos os links para o Moodle;
+- **ClassNotlibro**: vínculo opcional por aula com a atividade LTI do Moodle e com o relatório docente; a configuração fica separada do HTML e não armazena textos ou dados dos estudantes;
+- **Configurar no Moodle**: entrega o curso ou uma aula diretamente ao ClassPuente, sem copiar endereços;
 - **Todos os arquivos**: árvore de pastas e arquivos, com tamanho, link no site e pré-visualização;
 - **Reordenar aulas**: arraste as aulas de um curso para mudar a ordem na página do curso; renumera os arquivos de projeto e, se você quiser, os `aula-NN.html`, em um único commit;
 - **Renomear/mover, duplicar e excluir**, sempre em um único commit (o histórico do GitHub guarda o anterior); excluir pede para digitar o nome;
