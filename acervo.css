@@ -170,6 +170,15 @@ body>main{flex:1 0 auto;width:100%}
 
 .dialog .steps{margin:10px 0 12px;padding-left:22px;line-height:1.55}.dialog .steps li{margin:4px 0}
 
+/* Padrão visual ClassAuthor · Ecossistema Class */
+:root{--paper:#f4f6f8;--card:#fff;--sand:#f0f3f7;--ink:#14213d;--ink-2:#4f5b6d;--ink-3:#7b8494;--line:#d9dee7;--line-2:#cbd2dd;--radius:12px;--sans:Inter,"Segoe UI",system-ui,sans-serif}
+.top{min-height:68px;padding:8px max(24px,calc((100vw - 1180px)/2));background:rgba(255,255,255,.98);border-bottom:1px solid #c6ad76;box-shadow:0 2px 12px rgba(20,33,61,.06)}
+.brand img{width:42px;height:42px;border-radius:11px}.wordmark{font-size:22px;letter-spacing:-.03em;color:#14213d}.wordmark b{font-weight:800}.wordmark i{font-family:Georgia,serif;color:#c84c34}.tagline{font:italic 11px/1.1 Georgia,serif;color:#7b8494;margin-top:5px}
+.btn{border-radius:8px;background:#fff;border-color:#d9dee7;color:#14213d;font-size:12px}.btn:hover{background:#f0f3f7}.btn.primary{background:#14213d;color:#fff}
+main{padding-top:24px}.panel,.course,.tree,.detail,.dialog{background:#fff;border-color:#d9dee7;box-shadow:0 8px 24px rgba(20,33,61,.04)}
+.credits{position:fixed;right:0;bottom:0;left:0;z-index:1000;min-height:44px;padding:0 20px;border-top:2px solid #d3b56e;display:flex;align-items:center;box-shadow:0 -8px 28px rgba(20,33,61,.12)}.credits-grid{display:none}.credits-line{width:100%;max-width:1180px;margin:0 auto;padding:8px 0;border:0;color:#e5eaf2;font-size:10.5px;white-space:normal}.credits-line strong{color:#fff}.credits-kicker{color:#e1c986;text-transform:uppercase;font-size:9px;letter-spacing:.08em}.credits-wordmark{font-weight:800;color:#fff}.credits-wordmark i,.credits-line>i{font-family:Georgia,serif;color:#e76f51;font-weight:400}.credits-line a{margin-left:8px;color:#fff;font-weight:400;text-decoration:none}body{padding-bottom:44px}
+@media(max-width:620px){body{padding-bottom:76px}.top{padding:8px 16px}.credits{min-height:76px;padding:5px 14px}.credits-line{text-align:left;font-size:9.5px}}
+
 /* miniatura do curso e situação da publicação */
 .thumb{display:block;position:relative;aspect-ratio:16/10;overflow:hidden;border-radius:10px;border:1px solid var(--line);background:var(--sand);margin:-4px 0 2px}
 .thumb iframe{position:absolute;left:0;top:0;width:1280px;height:800px;border:0;transform-origin:0 0;transform:scale(.265);pointer-events:none;background:#fff}
