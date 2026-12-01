@@ -2,6 +2,10 @@
 
 Segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR.CORREÇÃO). O número aparece no subtítulo do cabeçalho, no rodapé de créditos e no rodapé dos índices que o app gera; fica na constante `APP_VERSION` de `acervo.js` e no rodapé de `index.html`. Ao mudar a versão, altere os dois lugares e a data abaixo.
 
+## 1.7.1 · 01/12/2026 · Rodapé oficial do Ecossistema Class
+
+- Barra inferior substituída pelo componente institucional padronizado do ClassAuthor/ClassAtrium.
+
 ## 1.7.0 · 01/12/2026 · Padrão visual ClassAuthor
 
 - Cabeçalho, assinatura tipográfica, fundo, componentes e rodapé institucional alinhados ao padrão do Ecossistema Class.
