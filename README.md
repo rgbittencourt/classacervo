@@ -1,6 +1,6 @@
 # ClassAcervo
 
-Ferramenta gráfica para cuidar dos **cursos publicados no GitHub Pages**: ver, renomear, mover, duplicar e excluir pastas e arquivos, gerar o índice do site e copiar a lista de links para o Moodle. Faz parte do ecossistema **ClassAuthor** (planeja e escreve a disciplina) e **ClassAtelier** (dá o acabamento e publica). Desenvolvido por Prof. Rogério Bittencourt, INOVALAB, IFSC (Câmpus Florianópolis–Continente).
+Ferramenta gráfica para cuidar dos **cursos publicados no GitHub Pages**: ver, renomear, mover, duplicar e excluir pastas e arquivos, gerar o índice do site e copiar a lista de links para o Moodle. Faz parte do ecossistema **ClassAuthor** (planeja e escreve a disciplina) e **ClassAtelier** (dá o acabamento e publica). Desenvolvido pelos Profs. Rogério Bittencourt e Luís Lindner, INOVALAB, IFSC (Câmpus Florianópolis–Continente).
 
 - **Endereço:** https://rgbittencourt.github.io/classacervo/
 - **Versão atual:** **1.5.1** (Versionamento Semântico). Histórico em [`CHANGELOG.md`](CHANGELOG.md).

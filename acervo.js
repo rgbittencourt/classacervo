@@ -2,7 +2,7 @@
 // (os que o ClassAtelier envia em "Curso e GitHub…"). Página estática: fala direto com a API do
 // GitHub a partir do navegador; o token fica só na sessão (ou neste navegador, se você pedir).
 const APP_NAME = "ClassAcervo";
-const APP_VERSION = "1.7.1"; // Versionamento Semântico; igual ao número em index.html e CHANGELOG.md
+const APP_VERSION = "1.7.2"; // Versionamento Semântico; igual ao número em index.html e CHANGELOG.md
 const CLASSPUENTE_URL = "https://rgbittencourt.github.io/classpuente/public/";
 const API = "https://api.github.com";
 const MARKER = "gerado-pelo-classacervo";
@@ -363,7 +363,7 @@ footer{margin-top:44px;font-size:13px;color:var(--mute);border-top:1px solid var
 </style></head><body><main>
 <p class="eyebrow">Cursos</p><h1>${esc(title)}</h1>${subtitle ? `<p class="sub">${esc(subtitle)}</p>` : `<p class="sub"></p>`}
 ${body || "<p>Nenhum curso publicado ainda.</p>"}
-<footer>Índice gerado com ${APP_NAME} ${APP_VERSION} · desenvolvido pelo Prof. Rogério Bittencourt, INOVALAB - IFSC (Câmpus Florianópolis–Continente) · atualizado em ${today}</footer>
+<footer>Índice gerado com ${APP_NAME} ${APP_VERSION} · desenvolvido pelos Profs. Rogério Bittencourt &amp; Luís Lindner, INOVALAB - IFSC (Câmpus Florianópolis–Continente) · atualizado em ${today}</footer>
 </main></body></html>
 `;
 }
