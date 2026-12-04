@@ -49,6 +49,17 @@ export async function verifyClassClavisSession(session, fetchImpl = globalThis.f
   return session;
 }
 
+export async function requestLicensedApplicationLaunch(session, app, fetchImpl = globalThis.fetch) {
+  if (!session?.apiBase || !session?.sessionToken) throw new Error("classclavis_session_missing");
+  const response = await fetchImpl(`${session.apiBase}/application-launches`, {
+    method: "POST", headers: { Authorization: `Bearer ${session.sessionToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ app, capability: "app.launch" })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.allowed || !result.launchUrl || !result.grantToken) throw new Error(result.reason || result.error || "application_launch_denied");
+  return `${result.launchUrl.replace(/#.*$/, "")}#${new URLSearchParams({ clavis: session.apiBase, grant: result.grantToken })}`;
+}
+
 export async function establishClassClavisSession({
   location = globalThis.location,
   history = globalThis.history,

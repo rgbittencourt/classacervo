@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { establishClassClavisSession, exchangeClassClavisLaunch, importClassClavisLaunch, verifyClassClavisSession } from "../classclavis-session.js";
+import { establishClassClavisSession, exchangeClassClavisLaunch, importClassClavisLaunch, requestLicensedApplicationLaunch, verifyClassClavisSession } from "../classclavis-session.js";
 
 function storage() {
   const values = new Map();
@@ -45,4 +45,12 @@ test("persiste somente a sessão própria e a revalida", async () => {
   assert.deepEqual(calls, ["https://clavis.example/api/v1/application-sessions", "https://clavis.example/api/v1/application-sessions/verify"]);
   assert.doesNotMatch(store.getItem("classacervo.classclavisSession"), /curta/);
   await verifyClassClavisSession(session, async () => { throw new Error("cache deveria evitar chamada"); }, { now: Date.parse("2026-12-04T12:00:30Z") });
+});
+
+test("atalho para o ClassAtelier valida a licença antes de montar o endereço", async () => {
+  const url = await requestLicensedApplicationLaunch({ apiBase: "https://clavis.example/api/v1", sessionToken: "sessao-acervo" }, "classatelier", async (_url, init) => {
+    assert.equal(init.headers.Authorization, "Bearer sessao-acervo");
+    return { ok: true, json: async () => ({ allowed: true, launchUrl: "https://rgbittencourt.github.io/classatelier/", grantToken: "curta" }) };
+  });
+  assert.match(url, /classatelier\/#clavis=/);
 });

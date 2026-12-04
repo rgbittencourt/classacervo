@@ -2,6 +2,11 @@
 
 Segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR.CORREÇÃO). O número aparece no subtítulo do cabeçalho, no rodapé de créditos e no rodapé dos índices que o app gera; fica na constante `APP_VERSION` de `acervo.js` e no rodapé de `index.html`. Ao mudar a versão, altere os dois lugares e a data abaixo.
 
+## 1.9.0 · 04/12/2026 · atalho licenciado para o ClassAtelier
+
+- O botão “Abrir ClassAtelier” confirma a licença do editor no ClassClavis antes de navegar.
+- Com licença ativa, mostra a validação e entra diretamente; sem licença, informa a autorização necessária.
+
 ## 1.8.0 · 04/12/2026 · CAPA protegida pelo ClassClavis
 
 - acesso direto mostra somente a portaria e encaminha ao ClassAtrium;
