@@ -1,14 +1,17 @@
+import { clearClassClavisSession, establishClassClavisSession, verifyClassClavisSession } from "./classclavis-session.js";
+
 // ClassAcervo — administra, num repositório do GitHub, os cursos publicados no GitHub Pages
 // (os que o ClassAtelier envia em "Curso e GitHub…"). Página estática: fala direto com a API do
 // GitHub a partir do navegador; o token fica só na sessão (ou neste navegador, se você pedir).
 const APP_NAME = "ClassAcervo";
-const APP_VERSION = "1.7.3"; // Versionamento Semântico; igual ao número em index.html e CHANGELOG.md
+const APP_VERSION = "1.8.0"; // Versionamento Semântico; igual ao número em index.html e CHANGELOG.md
 const CLASSPUENTE_URL = "https://rgbittencourt.github.io/classpuente/public/";
 const API = "https://api.github.com";
 const MARKER = "gerado-pelo-classacervo";
 const CADERNO_CONFIG = "caderno.classacervo.json";
 
 const S = {
+  authorized: false, classClavisSession: null, accessError: "",
   token: "", owner: "", repo: "", branch: "",
   conn: null,            // { owner, repo, branch, canPush }
   head: null,            // { commit, tree }
@@ -45,6 +48,7 @@ function friendly(status, message) {
   return "Erro do GitHub (" + status + "): " + (message || "sem detalhes");
 }
 async function api(path, { method = "GET", body } = {}) {
+  await requireClassClavisAccess(method !== "GET");
   let res;
   try {
     res = await fetch(API + path, {
@@ -60,6 +64,21 @@ async function api(path, { method = "GET", body } = {}) {
     const err = new Error(friendly(res.status, message)); err.status = res.status; throw err;
   }
   return res.status === 204 ? null : res.json();
+}
+
+async function requireClassClavisAccess(force = false) {
+  try {
+    S.classClavisSession = await verifyClassClavisSession(S.classClavisSession, fetch, { force });
+    return true;
+  } catch (error) {
+    clearClassClavisSession();
+    S.authorized = false; S.classClavisSession = null;
+    S.accessError = error?.message === "application_not_licensed"
+      ? "Sua licença do ClassAcervo foi revogada ou encerrada."
+      : "A sessão do ClassAcervo está ausente ou venceu.";
+    render();
+    throw new Error(S.accessError);
+  }
 }
 const repoPath = () => `/repos/${encodeURIComponent(S.conn.owner)}/${encodeURIComponent(S.conn.repo)}`;
 const b64text = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, "")), (c) => c.charCodeAt(0)));
@@ -424,7 +443,17 @@ function renderTop() {
     right = `<div class="conn-info"><code>${esc(S.conn.owner)}/${esc(S.conn.repo)}@${esc(S.conn.branch)}</code>${pages}${S.loadedAt ? `<span title="Hora da última leitura do repositório">lido às ${S.loadedAt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>` : ""}</div>
       <button class="btn small" data-act="reload">Recarregar</button><button class="btn small ghost" data-act="logout">Sair</button>`;
   }
-  $("#top").innerHTML = `<a class="brand" href="./" aria-label="${APP_NAME}">${mark}<span><span class="wordmark"><b>Class</b><i>Acervo</i></span><span class="tagline">cursos publicados no GitHub Pages · v${APP_VERSION}</span></span></a><span class="top-spacer"></span>${isStandalone() ? "" : `<button class="btn" data-act="install" title="Instalar o ClassAcervo como aplicativo neste aparelho">Instalar app</button>`}<a class="btn" href="manual/index.html#acervo" target="_blank" rel="noopener" title="Manual Class: guia de uso do ClassAcervo (abre em outra aba, no capítulo do ClassAcervo)">Manual ↗</a><a class="btn" href="https://rgbittencourt.github.io/classatrium/" target="_blank" rel="noopener" title="Abrir o portal do Ecossistema Class">ClassAtrium ↗</a><a class="btn primary" href="https://rgbittencourt.github.io/classatelier/" target="_blank" rel="noopener" title="Abrir o ClassAtelier (editor das aulas) em outra aba">Abrir ClassAtelier ↗</a>${right}`;
+  $("#top").innerHTML = `<a class="brand" href="./" aria-label="${APP_NAME}">${mark}<span><span class="wordmark"><b>Class</b><i>Acervo</i></span><span class="tagline">cursos publicados no GitHub Pages · v${APP_VERSION}</span></span></a><span class="top-spacer"></span>${S.authorized && !isStandalone() ? `<button class="btn" data-act="install" title="Instalar o ClassAcervo como aplicativo neste aparelho">Instalar app</button>` : ""}<a class="btn" href="manual/index.html#acervo" target="_blank" rel="noopener" title="Manual Class: guia de uso do ClassAcervo (abre em outra aba, no capítulo do ClassAcervo)">Manual ↗</a><a class="btn" href="https://rgbittencourt.github.io/classatrium/" target="_blank" rel="noopener" title="Abrir o portal do Ecossistema Class">ClassAtrium ↗</a>${S.authorized ? `<a class="btn primary" href="https://rgbittencourt.github.io/classatelier/" target="_blank" rel="noopener" title="Abrir o ClassAtelier (editor das aulas) em outra aba">Abrir ClassAtelier ↗</a>${right}` : ""}`;
+}
+
+function renderAccessGate() {
+  $("#main").innerHTML = `<section class="connect access-gate">
+    <p class="eyebrow">ACESSO PROTEGIDO PELO CLASSCLAVIS</p>
+    <h1>Abra o ClassAcervo pelo <i>ClassAtrium</i></h1>
+    <p class="lead">${esc(S.accessError || "Confirmando sua licença de uso…")}</p>
+    <p><a class="btn primary" href="https://rgbittencourt.github.io/classatrium/">Ir para o ClassAtrium →</a></p>
+    <p class="hint">As páginas públicas dos cursos e das aulas continuam abertas. Esta portaria protege somente a ferramenta de gestão do acervo.</p>
+  </section>`;
 }
 
 function renderConnect() {
@@ -537,7 +566,7 @@ function renderMain() {
   if (S.view === "arquivos" && S.selected && S.files.has(S.selected)) showPreview(S.selected);
   fitThumbs();
 }
-function render() { renderTop(); renderMain(); }
+function render() { renderTop(); if (S.authorized) renderMain(); else renderAccessGate(); }
 
 /* ───────────── pré-visualização ───────────── */
 async function showPreview(path) {
@@ -1153,7 +1182,18 @@ document.addEventListener("click", async (ev) => {
 });
 
 /* ───────────── início ───────────── */
-(function init() {
+(async function init() {
+  try {
+    S.classClavisSession = await establishClassClavisSession();
+    S.authorized = true; S.accessError = "";
+  } catch (error) {
+    S.authorized = false;
+    S.accessError = error?.message === "application_not_licensed"
+      ? "Sua licença do ClassAcervo foi revogada ou encerrada."
+      : "Abra o ClassAcervo pelo ClassAtrium. O endereço direto não libera a área de gestão.";
+    render();
+    return;
+  }
   try {
     const saved = JSON.parse(sessionStorage.getItem("acervo.repo") || localStorage.getItem("acervo.repo") || "null");
     if (saved) { S.owner = saved.owner || ""; S.repo = saved.repo || ""; S.branch = saved.branch || ""; }

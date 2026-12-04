@@ -2,6 +2,14 @@
 
 Segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR.CORREÇÃO). O número aparece no subtítulo do cabeçalho, no rodapé de créditos e no rodapé dos índices que o app gera; fica na constante `APP_VERSION` de `acervo.js` e no rodapé de `index.html`. Ao mudar a versão, altere os dois lugares e a data abaixo.
 
+## 1.8.0 · 04/12/2026 · CAPA protegida pelo ClassClavis
+
+- acesso direto mostra somente a portaria e encaminha ao ClassAtrium;
+- concessão curta é trocada por sessão própria de até oito horas, guardada apenas em `sessionStorage`;
+- licença é revalidada periodicamente e obrigatoriamente antes de alterações no GitHub;
+- páginas públicas de cursos e aulas permanecem abertas em seus repositórios de publicação.
+- explica a sessão de oito horas, o cache máximo de leitura de 60 segundos e a revalidação imediata das alterações.
+
 ## 1.7.3 · 02/12/2026 · barra inferior oficial do Ecossistema Class
 
 - Barra inferior ajustada integralmente às dimensões, tipografia, cores, logos e divisores do padrão ClassAtelier.

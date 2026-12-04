@@ -3,8 +3,12 @@
 Ferramenta gráfica para cuidar dos **cursos publicados no GitHub Pages**: ver, renomear, mover, duplicar e excluir pastas e arquivos, gerar o índice do site e copiar a lista de links para o Moodle. Faz parte do ecossistema **ClassAuthor** (planeja e escreve a disciplina) e **ClassAtelier** (dá o acabamento e publica). Desenvolvido pelos Profs. Rogério Bittencourt e Luís Lindner, INOVALAB, IFSC (Câmpus Florianópolis–Continente).
 
 - **Endereço:** https://rgbittencourt.github.io/classacervo/
-- **Versão atual:** **1.5.1** (Versionamento Semântico). Histórico em [`CHANGELOG.md`](CHANGELOG.md).
-- Página estática, sem servidor: o navegador fala direto com a API do GitHub.
+- **Versão atual:** **1.8.0** (Versionamento Semântico). Histórico em [`CHANGELOG.md`](CHANGELOG.md).
+- Página estática: o ClassClavis protege a entrada e revalida a licença; depois disso, o navegador fala direto com a API do GitHub.
+
+Desde a versão 1.8.0, a área de gestão abre somente pelo ClassAtrium. A concessão curta é trocada por uma sessão do ClassAcervo de até oito horas, mantida apenas na aba e revalidada antes de alterações. Revogar a licença bloqueia novas operações. Os sites públicos de cursos e aulas ficam em seus próprios repositórios GitHub Pages e continuam abertos para o uso pedagógico.
+
+“Até oito horas” é o limite da sessão de trabalho derivada, não a duração da licença. Leituras podem reutilizar uma verificação bem-sucedida por no máximo 60 segundos; alterações no GitHub sempre forçam revalidação imediata. Ao expirar ou ser recusada, a sessão é removida e o Acervo deve ser aberto novamente pelo Atrium. Consulte [Prazos, validades e janelas de segurança](https://github.com/rgbittencourt/classclavis/blob/main/docs/PRAZOS-E-VALIDADES.md).
 
 ## Como usar
 
