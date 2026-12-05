@@ -4,7 +4,7 @@ import { clearClassClavisSession, establishClassClavisSession, requestLicensedAp
 // (os que o ClassAtelier envia em "Curso e GitHub…"). Página estática: fala direto com a API do
 // GitHub a partir do navegador; o token fica só na sessão (ou neste navegador, se você pedir).
 const APP_NAME = "ClassAcervo";
-const APP_VERSION = "1.9.0"; // Versionamento Semântico; igual ao número em index.html e CHANGELOG.md
+const APP_VERSION = "1.9.1"; // Versionamento Semântico; igual ao número em index.html e CHANGELOG.md
 const CLASSPUENTE_URL = "https://rgbittencourt.github.io/classpuente/public/";
 const API = "https://api.github.com";
 const MARKER = "gerado-pelo-classacervo";
@@ -76,6 +76,7 @@ async function requireClassClavisAccess(force = false) {
     S.accessError = error?.message === "application_not_licensed"
       ? "Sua licença do ClassAcervo foi revogada ou encerrada."
       : "A sessão do ClassAcervo está ausente ou venceu.";
+    document.body.classList.add("classclavis-pending", "classclavis-denied");
     render();
     throw new Error(S.accessError);
   }
@@ -448,11 +449,12 @@ function renderTop() {
 
 function renderAccessGate() {
   $("#main").innerHTML = `<section class="connect access-gate">
+    <img src="./assets/classacervo-mark.svg" alt="">
     <p class="eyebrow">ACESSO PROTEGIDO PELO CLASSCLAVIS</p>
-    <h1>Abra o ClassAcervo pelo <i>ClassAtrium</i></h1>
-    <p class="lead">${esc(S.accessError || "Confirmando sua licença de uso…")}</p>
-    <p><a class="btn primary" href="https://rgbittencourt.github.io/classatrium/">Ir para o ClassAtrium →</a></p>
-    <p class="hint">As páginas públicas dos cursos e das aulas continuam abertas. Esta portaria protege somente a ferramenta de gestão do acervo.</p>
+    <h1>${S.accessError ? "Abra o ClassAcervo pelo ClassAtrium" : "Validando seu acesso…"}</h1>
+    <p class="lead">${esc(S.accessError || "Aguarde enquanto o ClassClavis confirma sua identidade e sua licença.")}</p>
+    <a class="access-gate-action access-gate-denial" href="https://rgbittencourt.github.io/classatrium/">Ir para o ClassAtrium →</a>
+    <small class="hint access-gate-denial">Conhecer o endereço do ClassAcervo não concede acesso. O ClassAtrium libera somente as ferramentas incluídas na licença do professor.</small>
   </section>`;
 }
 
@@ -1196,14 +1198,17 @@ document.addEventListener("click", async (ev) => {
 
 /* ───────────── início ───────────── */
 (async function init() {
+  render();
   try {
     S.classClavisSession = await establishClassClavisSession();
     S.authorized = true; S.accessError = "";
+    document.body.classList.remove("classclavis-pending", "classclavis-denied");
   } catch (error) {
     S.authorized = false;
     S.accessError = error?.message === "application_not_licensed"
       ? "Sua licença do ClassAcervo foi revogada ou encerrada."
-      : "Abra o ClassAcervo pelo ClassAtrium. O endereço direto não libera a área de gestão.";
+      : "O endereço direto não libera a área de gestão. Entre pelo ClassAtrium para confirmar sua licença.";
+    document.body.classList.add("classclavis-denied");
     render();
     return;
   }
