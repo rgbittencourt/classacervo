@@ -4,8 +4,9 @@ import { clearClassClavisSession, establishClassClavisSession, requestLicensedAp
 // (os que o ClassAtelier envia em "Curso e GitHub…"). Página estática: fala direto com a API do
 // GitHub a partir do navegador; o token fica só na sessão (ou neste navegador, se você pedir).
 const APP_NAME = "ClassAcervo";
-const APP_VERSION = "1.9.1"; // Versionamento Semântico; igual ao número em index.html e CHANGELOG.md
+const APP_VERSION = "1.10.0"; // Versionamento Semântico; igual ao número em index.html e CHANGELOG.md
 const CLASSPUENTE_URL = "https://rgbittencourt.github.io/classpuente/public/";
+const CLASSELECHOS_URL = "https://rgbittencourt.github.io/classelenchos/";
 const API = "https://api.github.com";
 const MARKER = "gerado-pelo-classacervo";
 const CADERNO_CONFIG = "caderno.classacervo.json";
@@ -538,6 +539,7 @@ function detailPanel() {
     <div class="actions">
       <a class="btn small primary" href="${esc(url)}" target="_blank" rel="noopener">Abrir ↗</a>
       <button class="btn small" data-act="copy-link" data-path="${esc(p)}" ${isDir ? 'data-dir="1"' : ""}>Copiar link</button>
+      ${!isDir && /\.json$/i.test(p) ? `<button class="btn small" data-act="classelenchos" data-path="${esc(p)}">Usar no ClassElenchos ↗</button>` : ""}
       <button class="btn small" data-act="move" data-path="${esc(p)}">Renomear/mover</button>
       ${isDir ? `<button class="btn small" data-act="duplicate" data-path="${esc(p)}">Duplicar</button><button class="btn small" data-act="index" data-path="${esc(p)}">Gerar índice aqui…</button>` : ""}
       <button class="btn small danger" data-act="delete" data-path="${esc(p)}">Excluir</button>
@@ -588,6 +590,37 @@ async function showPreview(path) {
     $("#preview-slot").innerHTML = html;
   } catch (e) { if ($("#preview-slot")) $("#preview-slot").innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
 }
+
+let elenchosTransfer = null;
+function sanitizeForElenchos(value, key = "", depth = 0) {
+  if (depth > 12 || /token|secret|password|credential|authorization|api.?key|base64|image|thumbnail|avatar/i.test(key)) return undefined;
+  if (Array.isArray(value)) return value.map((item) => sanitizeForElenchos(item, key, depth + 1)).filter((item) => item !== undefined);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([childKey, child]) => [childKey, sanitizeForElenchos(child, childKey, depth + 1)]).filter(([, child]) => child !== undefined));
+  return value;
+}
+async function actClassElenchos(path) {
+  const target = window.open(CLASSELECHOS_URL + "?from=classacervo", "_blank");
+  if (!target) throw new Error("O navegador bloqueou a nova aba. Permita a abertura e tente novamente.");
+  elenchosTransfer = { target, payload: null, ready: false };
+  const f = S.files.get(path);
+  if (!f) throw new Error("O arquivo selecionado não está mais disponível.");
+  const blob = await api(`${repoPath()}/git/blobs/${f.sha}`);
+  let project;
+  try { project = JSON.parse(b64text(blob.content)); } catch { throw new Error("O arquivo selecionado não contém JSON válido."); }
+  elenchosTransfer.payload = { name: basename(path), project: sanitizeForElenchos(project) };
+  sendToClassElenchos();
+}
+function sendToClassElenchos() {
+  if (!elenchosTransfer?.ready || !elenchosTransfer.payload) return;
+  elenchosTransfer.target.postMessage({ type: "classelenchos:classacervo-material", payload: elenchosTransfer.payload }, "https://rgbittencourt.github.io");
+  elenchosTransfer = null;
+  toast("Conteúdo enviado ao ClassElenchos.");
+}
+window.addEventListener("message", (event) => {
+  if (event.origin !== "https://rgbittencourt.github.io" || event.data?.type !== "classelenchos:ready" || !elenchosTransfer || event.source !== elenchosTransfer.target) return;
+  elenchosTransfer.ready = true;
+  sendToClassElenchos();
+});
 
 /* ───────────── diálogos ───────────── */
 function dialog({ title, body, actions, wide }) {
@@ -1186,6 +1219,7 @@ document.addEventListener("click", async (ev) => {
   if (act === "thumbs") { S.thumbs = !S.thumbs; try { localStorage.setItem("acervo.thumbs", S.thumbs ? "1" : "0"); } catch (e) {} renderMain(); return; }
   if (act === "toggle-lessons") { if (S.openLessons.has(path)) S.openLessons.delete(path); else S.openLessons.add(path); renderMain(); return; }
   if (act === "copy-link") { copy(siteUrl(path, el.dataset.dir === "1" || isDirPath(path)), "Link copiado."); return; }
+  if (act === "classelenchos") { try { await actClassElenchos(path); } catch (e) { dlgError(e); } return; }
   if (act === "copy-all-links") { copy(allLinksText(path), "Links de todas as aulas copiados."); return; }
   if (act === "move") { actMove(path, false); return; }
   if (act === "duplicate") { actMove(path, true); return; }
