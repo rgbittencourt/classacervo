@@ -2,6 +2,12 @@
 
 Segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR.CORREÇÃO). O número aparece no subtítulo do cabeçalho, no rodapé de créditos e no rodapé dos índices que o app gera; fica na constante `APP_VERSION` de `acervo.js` e no rodapé de `index.html`. Ao mudar a versão, altere os dois lugares e a data abaixo.
 
+## 1.10.0 · 14/12/2026 · envio pedagógico ao ClassElenchos
+
+- arquivos JSON selecionados podem ser enviados diretamente ao ClassElenchos;
+- a transferência ocorre entre abas e remove credenciais, tokens, imagens e outros campos sensíveis;
+- o ClassElenchos recebe apenas o projeto escolhido e extrai seu conteúdo textual para revisão docente.
+
 ## 1.9.1 · 05/12/2026 · portaria visual padronizada
 
 - A tela de acesso sem licença agora segue o padrão do ClassAuthor, com o mesmo fundo, cartão, ícone, tipografia, botão coral, espaçamentos e redação.
